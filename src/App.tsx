@@ -1,122 +1,110 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
+import { useEffect, useState } from 'react'
+import { redo, setSettings, undo, useSettings, useStore, type Theme } from './lib/store'
+import { AskHost } from './ui/Ask'
+import { useT } from './ui/common'
+import { BalancesView, CategoriesView, CURRENCIES, DataView, ExpensesView, GroupForm, GroupView, HistoryView, PeopleView } from './ui/Views'
 import './App.css'
 
-function App() {
-  const [count, setCount] = useState(0)
+const TABS = ['expenses', 'balances', 'people', 'cats', 'group', 'history', 'data'] as const
+type Tab = (typeof TABS)[number]
+
+export default function App() {
+  const { data, past, future } = useStore()
+  const settings = useSettings()
+  const { t, lang } = useT()
+  const [tab, setTab] = useState<Tab>('expenses')
+  const [creating, setCreating] = useState(false)
+  const g = data.groups.find((x) => x.id === settings.group) ?? data.groups[0]
+
+  useEffect(() => {
+    document.documentElement.lang = lang
+    document.documentElement.dataset.theme = settings.theme
+    document.title = 'Tab'
+  }, [lang, settings.theme])
+
+  const needsGroup = tab !== 'history' && tab !== 'data'
+  const step = (list: typeof past) => list.at(-1)?.msg
 
   return (
     <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
+      <a href="#main" className="skip">{t('skip')}</a>
+      <header>
+        <div className="row between">
+          <h1>Tab</h1>
+          <div className="row">
+            <label className="inline">
+              <span className="sr-only">{t('lang')}</span>
+              <select value={lang} onChange={(e) => setSettings({ lang: e.target.value as 'en' | 'es' })} aria-label={t('lang')}>
+                <option value="en">English</option>
+                <option value="es">Español</option>
+              </select>
+            </label>
+            <label className="inline">
+              <span className="sr-only">{t('theme')}</span>
+              <select value={settings.theme} onChange={(e) => setSettings({ theme: e.target.value as Theme })} aria-label={t('theme')}>
+                <option value="system">{t('theme.system')}</option>
+                <option value="light">{t('theme.light')}</option>
+                <option value="dark">{t('theme.dark')}</option>
+              </select>
+            </label>
+          </div>
         </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
+        <div className="row">
+          {data.groups.length > 0 && (
+            <label className="inline">
+              {t('group.current')}
+              <select value={g?.id} onChange={(e) => (setSettings({ group: e.target.value }), setCreating(false))}>
+                {data.groups.map((x) => (
+                  <option key={x.id} value={x.id}>{x.name} ({x.cur})</option>
+                ))}
+              </select>
+            </label>
+          )}
+          <button onClick={() => setCreating(true)}>{t('group.new')}</button>
+          <button onClick={undo} disabled={!past.length} title={step(past) && t(step(past)![0], step(past)![1])}>
+            {t('undo')}
+          </button>
+          <button onClick={redo} disabled={!future.length} title={step(future) && t(step(future)![0], step(future)![1])}>
+            {t('redo')}
+          </button>
         </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
+        <nav aria-label={t('nav.label')}>
+          {TABS.map((k) => (
+            <button key={k} aria-current={tab === k && !creating ? 'page' : undefined} onClick={() => (setTab(k), setCreating(false))}>
+              {t('nav.' + k)}
+            </button>
+          ))}
+        </nav>
+      </header>
+      <main id="main">
+        {creating || (!g && needsGroup) ? (
+          <>
+            {!g && <p>{t('welcome')}</p>}
+            <GroupForm
+              onDone={(id) => {
+                if (id) setSettings({ group: id })
+                setCreating(false)
+              }}
+            />
+          </>
+        ) : !g ? (
+          tab === 'history' ? <HistoryView /> : <DataView />
+        ) : (
+          <div key={g.id}>
+            {tab === 'expenses' && <ExpensesView g={g} />}
+            {tab === 'balances' && <BalancesView g={g} />}
+            {tab === 'people' && <PeopleView g={g} />}
+            {tab === 'cats' && <CategoriesView g={g} />}
+            {tab === 'group' && <GroupView g={g} />}
+            {tab === 'history' && <HistoryView />}
+            {tab === 'data' && <DataView g={g} />}
+          </div>
+        )}
+      </main>
+      <datalist id="currencies">
+        {CURRENCIES.map((c) => <option key={c} value={c} />)}
+      </datalist>
+      <AskHost cancel={t('cancel')} />
     </>
   )
 }
-
-export default App

@@ -19,4 +19,6 @@ export default defineConfig([
       globals: globals.browser,
     },
   },
+  // UI modules mix small helpers with components; only hot-reload granularity is affected.
+  { files: ['src/ui/**'], rules: { 'react-refresh/only-export-components': 'off' } },
 ])
